@@ -194,6 +194,7 @@ val MintAccent = Color(0xFF34D399)
 @Composable
 fun ArabicAlphabetFullScreen(
   selectedLang: String,
+  onLanguageChange: (String) -> Unit = {},
   soundManager: SoundManager,
   onBack: () -> Unit
 ) {
@@ -250,6 +251,14 @@ fun ArabicAlphabetFullScreen(
           }
         },
         actions = {
+          // Persistent Language Toggle
+          PersistentLanguageTopBarToggle(
+            selectedLang = selectedLang,
+            onLanguageChange = onLanguageChange,
+            menuContainerColor = DarkGreenSurface,
+            modifier = Modifier.padding(end = 4.dp)
+          )
+
           // Voice switcher pill in top app bar
           VoiceQuickToggle(
             currentVoice = currentVoice,

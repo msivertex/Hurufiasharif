@@ -104,6 +104,19 @@ private fun toBnDigits(num: Long): String {
   return num.toString().map { if (it in '0'..'9') bnDigits[it - '0'] else it }.joinToString("")
 }
 
+private fun toArDigits(num: Int): String {
+  val arDigits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+  return num.toString().map { if (it in '0'..'9') arDigits[it - '0'] else it }.joinToString("")
+}
+
+private fun toLocalizedDigits(num: Int, lang: String): String {
+  return when (lang) {
+    "BN" -> toBnDigits(num)
+    "AR" -> toArDigits(num)
+    else -> num.toString()
+  }
+}
+
 enum class CalendarType {
   BANGLA, HIJRI, GREGORIAN
 }
@@ -418,6 +431,32 @@ private fun BanglaCalendarContent(
             ),
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
           )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // MANDATORY GLOBAL SUB-DATE: Always display the corresponding international Gregorian calendar date in a small, elegant subscript format
+        val gregFormat = remember { SimpleDateFormat("d MMMM yyyy, EEEE", Locale.ENGLISH) }
+        val gregDateDisplay = remember(calendar) { gregFormat.format(calendar.time) }
+        Surface(
+          shape = RoundedCornerShape(12.dp),
+          color = Color.Black.copy(alpha = 0.35f),
+          border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.25f))
+        ) {
+          Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            Text(
+              text = "📅 $gregDateDisplay",
+              style = TextStyle(
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color.White.copy(alpha = 0.95f),
+                letterSpacing = 0.3.sp
+              )
+            )
+          }
         }
       }
     }
@@ -888,6 +927,24 @@ private fun HijriCalendarContent(
               ),
               textAlign = TextAlign.Center
             )
+
+            Spacer(modifier = Modifier.height(6.dp))
+            HorizontalDivider(color = Color(0xFF6EE7B7).copy(alpha = 0.25f), thickness = 0.8.dp)
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // MANDATORY GLOBAL SUB-DATE: Always display the corresponding international Gregorian calendar date in a small, elegant subscript format
+            val gregFormat = remember { SimpleDateFormat("d MMMM yyyy, EEEE", Locale.ENGLISH) }
+            val gregDateDisplay = remember(calendar) { gregFormat.format(calendar.time) }
+            Text(
+              text = "📅 $gregDateDisplay",
+              style = TextStyle(
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color(0xFFD1FAE5).copy(alpha = 0.95f),
+                letterSpacing = 0.3.sp
+              ),
+              textAlign = TextAlign.Center
+            )
           }
         }
       }
@@ -1224,7 +1281,11 @@ private fun GregorianCalendarContent(
           color = Color.White.copy(alpha = 0.2f)
         ) {
           Text(
-            text = "📅 ইংরেজি / গ্রেগোরিয়ান ক্যালেন্ডার",
+            text = when (selectedLang) {
+              "EN" -> "📅 Gregorian Calendar"
+              "AR" -> "📅 التقويم الميلادي"
+              else -> "📅 ইংরেজি / গ্রেগোরিয়ান ক্যালেন্ডার"
+            },
             style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color.White),
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
           )
@@ -1234,7 +1295,7 @@ private fun GregorianCalendarContent(
 
         // Large prominent day number with 3D Page-Flip Animation
         FlipDateCardNumber(
-          dateText = toBnDigits(day)
+          dateText = toLocalizedDigits(day, selectedLang)
         )
 
         Text(
@@ -1246,6 +1307,28 @@ private fun GregorianCalendarContent(
           )
         )
 
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // MANDATORY GLOBAL SUB-DATE: International format
+        val intlSdf = remember { SimpleDateFormat("yyyy-MM-dd (EEEE)", Locale.ENGLISH) }
+        val intlStr = remember(calendar) { intlSdf.format(calendar.time) }
+        Surface(
+          shape = RoundedCornerShape(12.dp),
+          color = Color.Black.copy(alpha = 0.32f),
+          border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.22f))
+        ) {
+          Text(
+            text = "🌐 International Date: $intlStr",
+            style = TextStyle(
+              fontSize = 11.sp,
+              fontWeight = FontWeight.Medium,
+              color = Color.White.copy(alpha = 0.92f),
+              letterSpacing = 0.2.sp
+            ),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+          )
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
 
         Surface(
@@ -1253,7 +1336,11 @@ private fun GregorianCalendarContent(
           color = Color.Black.copy(alpha = 0.22f)
         ) {
           Text(
-            text = "বছরের ${toBnDigits(dayOfYear)} তম দিন • সপ্তাহ নম্বর ${toBnDigits(weekOfYear)}",
+            text = when (selectedLang) {
+              "EN" -> "Day $dayOfYear of year • Week $weekOfYear"
+              "AR" -> "اليوم $dayOfYear من السنة • الأسبوع $weekOfYear"
+              else -> "বছরের ${toBnDigits(dayOfYear)} তম দিন • সপ্তাহ নম্বর ${toBnDigits(weekOfYear)}"
+            },
             style = TextStyle(fontSize = 12.sp, color = Color.White.copy(alpha = 0.92f)),
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
           )
@@ -1741,10 +1828,18 @@ fun MonthCalendarDetailDialog(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                   ) {
+                    val displayDayStr = if (modalState.calendarType == CalendarType.BANGLA || selectedLang == "BN") {
+                      toBnDigits(dayNum)
+                    } else if (selectedLang == "AR") {
+                      toArDigits(dayNum)
+                    } else {
+                      dayNum.toString()
+                    }
+
                     Text(
-                      text = toBnDigits(dayNum),
+                      text = displayDayStr,
                       style = TextStyle(
-                        fontSize = 13.5.sp,
+                        fontSize = 13.sp,
                         fontWeight = if (isToday || isSelected) FontWeight.ExtraBold else FontWeight.Medium,
                         color = when {
                           isToday -> Color.White
@@ -1755,11 +1850,24 @@ fun MonthCalendarDetailDialog(
                       )
                     )
 
+                    // MANDATORY GLOBAL SUB-DATE: display Gregorian day subscript for non-Gregorian views
+                    if (modalState.calendarType != CalendarType.GREGORIAN) {
+                      val cellGregDay = cellCal.get(Calendar.DAY_OF_MONTH)
+                      Text(
+                        text = "$cellGregDay",
+                        style = TextStyle(
+                          fontSize = 8.sp,
+                          fontWeight = FontWeight.Normal,
+                          color = if (isToday) Color.White.copy(alpha = 0.85f) else Color(0xFF94A3B8)
+                        )
+                      )
+                    }
+
                     // Holiday / special event dot
                     if (cellHoliday != null) {
                       Box(
                         modifier = Modifier
-                          .size(5.dp)
+                          .size(4.dp)
                           .clip(CircleShape)
                           .background(if (isToday) Color(0xFFFDE047) else Color(0xFFDC2626))
                       )
@@ -1825,8 +1933,8 @@ fun MonthCalendarDetailDialog(
             Text(
               text = when (modalState.calendarType) {
                 CalendarType.BANGLA -> "${toBnDigits(selectedDayNumber)}ই ${modalState.monthName}, ${modalState.yearText} ($dayOfWeekNameBn)"
-                CalendarType.HIJRI -> "${toBnDigits(selectedDayNumber)}ই ${modalState.monthName}, ${modalState.yearText} ($dayOfWeekNameBn)"
-                CalendarType.GREGORIAN -> "${toBnDigits(selectedDayNumber)} ${modalState.monthName} ${modalState.yearText} ($dayOfWeekNameBn)"
+                CalendarType.HIJRI -> "${toLocalizedDigits(selectedDayNumber, selectedLang)} ${modalState.monthName}, ${modalState.yearText} ($dayOfWeekNameBn)"
+                CalendarType.GREGORIAN -> "${toLocalizedDigits(selectedDayNumber, selectedLang)} ${modalState.monthName} ${modalState.yearText} ($dayOfWeekNameBn)"
               },
               style = TextStyle(
                 fontSize = 15.sp,
@@ -1834,6 +1942,19 @@ fun MonthCalendarDetailDialog(
                 color = RoyalEmerald
               )
             )
+
+            // MANDATORY GLOBAL SUB-DATE: display corresponding international Gregorian date in small elegant subscript
+            if (modalState.calendarType != CalendarType.GREGORIAN) {
+              val gDateStr = SimpleDateFormat("d MMMM yyyy, EEEE", Locale.ENGLISH).format(selectedDayCal.time)
+              Text(
+                text = "📅 Gregorian: $gDateStr",
+                style = TextStyle(
+                  fontSize = 11.sp,
+                  fontWeight = FontWeight.Medium,
+                  color = Color(0xFF64748B)
+                )
+              )
+            }
 
             Spacer(modifier = Modifier.height(10.dp))
 

@@ -2,6 +2,7 @@ package com.example.islamic
 
 import android.app.Activity
 import com.example.DeveloperProfileCard
+import com.example.PersistentLanguageTopBarToggle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -122,7 +123,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.ui.theme.RoyalEmerald
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 
 /**
@@ -221,14 +224,26 @@ fun NextPrayerCompactWidget(
           Row(verticalAlignment = Alignment.CenterVertically) {
             Text(text = "🌙", fontSize = 16.sp)
             Spacer(modifier = Modifier.width(6.dp))
-            Text(
-              text = hijriDate.format(selectedLang),
-              style = TextStyle(
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White
+            Column {
+              Text(
+                text = hijriDate.format(selectedLang),
+                style = TextStyle(
+                  fontSize = 12.sp,
+                  fontWeight = FontWeight.SemiBold,
+                  color = Color.White
+                )
               )
-            )
+              val gregSub = remember {
+                SimpleDateFormat("d MMM yyyy", Locale.ENGLISH).format(Date())
+              }
+              Text(
+                text = "($gregSub)",
+                style = TextStyle(
+                  fontSize = 9.5.sp,
+                  color = Color.White.copy(alpha = 0.8f)
+                )
+              )
+            }
           }
 
           Row(
@@ -427,6 +442,7 @@ private fun QuickUtilityItem(
 fun IslamicSuiteScreen(
   initialTab: IslamicSuiteTab = IslamicSuiteTab.PRAYER_TIMES,
   selectedLang: String,
+  onLanguageChange: (String) -> Unit = {},
   showBackButton: Boolean = false,
   onBack: (() -> Unit)? = null
 ) {
@@ -532,6 +548,11 @@ fun IslamicSuiteScreen(
           }
         },
         actions = {
+          PersistentLanguageTopBarToggle(
+            selectedLang = selectedLang,
+            onLanguageChange = onLanguageChange,
+            menuContainerColor = RoyalEmerald
+          )
           IconButton(
             onClick = { requestGps() },
             modifier = Modifier.testTag("suite_gps_btn")
@@ -1585,6 +1606,22 @@ fun HijriCalendarScreen(
                   fontWeight = FontWeight.ExtraBold,
                   color = Color(0xFF6EE7B7),
                   letterSpacing = 0.4.sp
+                ),
+                textAlign = TextAlign.Center
+              )
+
+              Spacer(modifier = Modifier.height(4.dp))
+
+              // MANDATORY GLOBAL SUB-DATE: Always display international Gregorian date
+              val gregFormat = remember { java.text.SimpleDateFormat("d MMMM yyyy, EEEE", java.util.Locale.ENGLISH) }
+              val gregDateDisplay = remember { gregFormat.format(java.util.Calendar.getInstance().time) }
+              Text(
+                text = "📅 $gregDateDisplay",
+                style = TextStyle(
+                  fontSize = 11.5.sp,
+                  fontWeight = FontWeight.Medium,
+                  color = Color(0xFFD1FAE5).copy(alpha = 0.95f),
+                  letterSpacing = 0.2.sp
                 ),
                 textAlign = TextAlign.Center
               )

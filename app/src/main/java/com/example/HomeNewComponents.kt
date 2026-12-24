@@ -329,7 +329,11 @@ data class MainGridItem(
   val iconVector: ImageVector,
   val badgeTextBn: String,
   val accentColor: Color,
-  val testTag: String
+  val testTag: String,
+  val titleAr: String = titleEn,
+  val subtitleAr: String = subtitleEn,
+  val badgeTextEn: String = badgeTextBn,
+  val badgeTextAr: String = badgeTextBn
 )
 
 @Composable
@@ -401,13 +405,17 @@ fun MainGridMenu(
     ),
     MainGridItem(
       id = "salat_guide",
-      titleBn = "নামাজ শিক্ষা",
-      titleEn = "Salat",
-      subtitleBn = "নিয়ম, রাকাত ও হুকুমাত",
-      subtitleEn = "Prayer Rules & Guide",
+      titleBn = "নামাজ ও পবিত্রতা",
+      titleEn = "Namaz & Purity",
+      titleAr = "الطهارة والصلاة",
+      subtitleBn = "৭ মডিউল • অজু, ফরজ, তাহাজ্জুদ ও ঈদ",
+      subtitleEn = "7 Modules • Wudhu, Farz, Tahajjud & Eid",
+      subtitleAr = "٧ وحدات شاملة للوضوء والصلاة",
       iconEmoji = "🕌",
       iconVector = Icons.Default.Mosque,
-      badgeTextBn = "পূর্ণ গাইড",
+      badgeTextBn = "৭ মডিউল",
+      badgeTextEn = "7 Modules",
+      badgeTextAr = "٧ وحدات",
       accentColor = Color(0xFF059669),
       testTag = "grid_item_salat"
     ),
@@ -422,6 +430,22 @@ fun MainGridMenu(
       badgeTextBn = "সহিহ হাদিস",
       accentColor = Color(0xFF8B5CF6),
       testTag = "grid_item_hadith"
+    ),
+    MainGridItem(
+      id = "islamic_ai_assistant",
+      titleBn = "ইসলামিক AI শিক্ষক",
+      titleEn = "Islamic AI Tutor",
+      titleAr = "المساعد الإسلامي",
+      subtitleBn = "হানাফি ফিকহ ও দোয়া সহায়ক",
+      subtitleEn = "Hanafi Fiqh & Namaz AI",
+      subtitleAr = "إرشاد فقهي ذكي بالبنغالية",
+      iconEmoji = "✨",
+      iconVector = Icons.Default.AutoAwesome,
+      badgeTextBn = "AI সহায়ক",
+      badgeTextEn = "AI Tutor",
+      badgeTextAr = "مساعد ذكي",
+      accentColor = Color(0xFF0F766E),
+      testTag = "grid_item_islamic_ai"
     )
   )
 
@@ -516,7 +540,11 @@ fun FeatureCard(
           color = item.accentColor.copy(alpha = 0.10f)
         ) {
           Text(
-            text = item.badgeTextBn,
+            text = when (selectedLang) {
+              "EN" -> item.badgeTextEn
+              "AR" -> item.badgeTextAr
+              else -> item.badgeTextBn
+            },
             style = TextStyle(
               fontSize = 9.sp,
               fontWeight = FontWeight.Bold,
@@ -529,7 +557,11 @@ fun FeatureCard(
 
       Column {
         Text(
-          text = if (selectedLang == "BN") item.titleBn else item.titleEn,
+          text = when (selectedLang) {
+            "EN" -> item.titleEn
+            "AR" -> item.titleAr
+            else -> item.titleBn
+          },
           style = TextStyle(
             fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
@@ -540,7 +572,11 @@ fun FeatureCard(
         )
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-          text = if (selectedLang == "BN") item.subtitleBn else item.subtitleEn,
+          text = when (selectedLang) {
+            "EN" -> item.subtitleEn
+            "AR" -> item.subtitleAr
+            else -> item.subtitleBn
+          },
           style = TextStyle(
             fontSize = 11.sp,
             color = Color(0xFF64748B)
@@ -801,6 +837,7 @@ fun InteractiveContentCarousel(
 @Composable
 fun HurufiaNavigationDrawerContent(
   selectedLang: String,
+  onLanguageChange: (String) -> Unit = {},
   currentVoiceGender: VoiceGender = VoiceGender.MALE_QARI,
   isQuizHintsEnabled: Boolean = true,
   onQuizHintsChange: (Boolean) -> Unit = {},
@@ -904,7 +941,16 @@ fun HurufiaNavigationDrawerContent(
         text = if (selectedLang == "BN") "সেটিংস ও পছন্দ" else if (selectedLang == "AR") "الإعدادات والتفضيلات" else "Settings & Preferences"
       )
 
-      // 1. Language Settings
+      // 1. Inline Persistent Language Switcher (English / Arabic / Bengali)
+      PersistentLanguageCardPanel(
+        selectedLang = selectedLang,
+        onLanguageChange = onLanguageChange,
+        isDark = isDark,
+        compact = true,
+        testTagPrefix = "drawer_lang_toggle",
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+      )
+
       DrawerRowItem(
         icon = Icons.Default.Language,
         label = "Language / ভাষা / اللغة",
@@ -1668,9 +1714,9 @@ fun LanguageSelectionDialog(
   onDismiss: () -> Unit
 ) {
   val languages = listOf(
-    Triple("BN", "বাংলা (বাংলা ফন্ট ও উচ্চারণ)", "🇧🇩"),
     Triple("EN", "English (Global standard)", "🇬🇧"),
-    Triple("AR", "العربية (النصوص القرآنية)", "🇸🇦")
+    Triple("AR", "العربية (النصوص القرآنية)", "🇸🇦"),
+    Triple("BN", "বাংলা (বাংলা ফন্ট ও উচ্চারণ)", "🇧🇩")
   )
 
   Dialog(onDismissRequest = onDismiss) {

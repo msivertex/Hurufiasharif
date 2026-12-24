@@ -103,13 +103,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    try {
-      if (com.google.firebase.FirebaseApp.getApps(this).isEmpty()) {
-        com.google.firebase.FirebaseApp.initializeApp(this)
-      }
-    } catch (e: Throwable) {
-      android.util.Log.w("MainActivity", "FirebaseApp init warning", e)
-    }
+    com.example.firebase.configureAppCheck(this, intent)
     enableEdgeToEdge()
     setContent {
       val context = androidx.compose.ui.platform.LocalContext.current
@@ -133,10 +127,12 @@ fun AuthScreen() {
   val authManager = remember { FirebaseAuthManager.getInstance() }
   val currentUser by authManager.authStateFlow.collectAsStateWithLifecycle(initialValue = authManager.currentUser)
 
-  var selectedLang by remember {
-    mutableStateOf(AuthSessionManager.getSelectedLanguage(context, "BN"))
+  val initialLang = remember { AuthSessionManager.getSelectedLanguage(context, "EN") }
+  val selectedLang by AuthSessionManager.selectedLanguageFlow.collectAsStateWithLifecycle()
+  LaunchedEffect(initialLang) {
+    // Ensure flow matches persisted SharedPreferences value on launch
+    AuthSessionManager.getSelectedLanguage(context, "EN")
   }
-  var showLanguageMenu by remember { mutableStateOf(false) }
   var isSigningIn by remember { mutableStateOf(false) }
   var isGuestMode by remember {
     mutableStateOf(AuthSessionManager.isGuestSession(context))
@@ -188,9 +184,8 @@ fun AuthScreen() {
 
     HomeDashboardScreen(
       selectedLang = selectedLang,
-      onLanguageChange = {
-        selectedLang = it
-        AuthSessionManager.saveSelectedLanguage(context, it)
+      onLanguageChange = { lang ->
+        AuthSessionManager.saveSelectedLanguage(context, lang)
       },
       userEmail = activeEmail,
       currentUserId = activeUid,
@@ -221,82 +216,14 @@ fun AuthScreen() {
               containerColor = RoyalEmerald // Color(0xFF0A5C36) - রয়াল এমারেল্ড গ্রিন
             ),
             actions = {
-              // ভাষা বদলানোর ড্রপডাউন (DropdownButton<String>)
-              Box {
-                Row(
-                  verticalAlignment = Alignment.CenterVertically,
-                  modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { showLanguageMenu = true }
-                    .padding(horizontal = 8.dp, vertical = 6.dp)
-                    .testTag("language_dropdown_trigger")
-                ) {
-                  Icon(
-                    imageVector = Icons.Default.Language,
-                    contentDescription = "Language",
-                    tint = Color.White
-                  )
-                  Spacer(modifier = Modifier.width(6.dp))
-                  Text(
-                    text = selectedLang,
-                    style = TextStyle(
-                      color = Color.White,
-                      fontWeight = FontWeight.Bold,
-                      fontSize = 16.sp
-                    )
-                  )
-                }
-
-                DropdownMenu(
-                  expanded = showLanguageMenu,
-                  onDismissRequest = { showLanguageMenu = false },
-                  modifier = Modifier
-                    .background(RoyalEmerald)
-                    .testTag("language_dropdown_menu")
-                ) {
-                  listOf("BN", "EN", "AR").forEach { lang ->
-                    val label = when (lang) {
-                      "BN" -> "BN (বাংলা)"
-                      "AR" -> "AR (العربية)"
-                      else -> "EN (English)"
-                    }
-                    DropdownMenuItem(
-                      text = {
-                        Row(
-                          modifier = Modifier.fillMaxWidth(),
-                          horizontalArrangement = Arrangement.SpaceBetween,
-                          verticalAlignment = Alignment.CenterVertically
-                        ) {
-                          Text(
-                            text = label,
-                            style = TextStyle(
-                              color = Color.White,
-                              fontWeight = FontWeight.Bold,
-                              fontSize = 15.sp
-                            )
-                          )
-                          if (selectedLang == lang) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Icon(
-                              imageVector = Icons.Default.Check,
-                              contentDescription = "Selected",
-                              tint = Color.White,
-                              modifier = Modifier.size(18.dp)
-                            )
-                          }
-                        }
-                      },
-                      onClick = {
-                        selectedLang = lang
-                        showLanguageMenu = false
-                      },
-                      modifier = Modifier.testTag("lang_option_$lang")
-                    )
-                  }
-                }
-              }
-
-              Spacer(modifier = Modifier.width(15.dp))
+              PersistentLanguageTopBarToggle(
+                selectedLang = selectedLang,
+                onLanguageChange = { lang ->
+                  AuthSessionManager.saveSelectedLanguage(context, lang)
+                },
+                menuContainerColor = RoyalEmerald,
+                modifier = Modifier.padding(end = 10.dp)
+              )
             }
           )
         }
@@ -409,7 +336,19 @@ fun AuthScreen() {
               }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Persistent Inline 3-Way Language Switcher on Welcome/Login Screen
+            PersistentLanguageCardPanel(
+              selectedLang = selectedLang,
+              onLanguageChange = { lang ->
+                AuthSessionManager.saveSelectedLanguage(context, lang)
+              },
+              compact = true,
+              testTagPrefix = "auth_lang_toggle"
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
 
             // Validation or sign-in error display
             AnimatedVisibility(
@@ -538,8 +477,8 @@ fun AuthScreen() {
               Spacer(modifier = Modifier.width(8.dp))
               Text(
                 text = when (selectedLang) {
-                  "EN" -> "Continue as Guest"
-                  "AR" -> "الدخول كضيف"
+                  "EN" -> "Continue as Guest (গেস্ট হিসেবে ব্যবহার করুন)"
+                  "AR" -> "الدخول كضيف (গেস্ট হিসেবে ব্যবহার করুন)"
                   else -> "গেস্ট হিসেবে ব্যবহার করুন"
                 },
                 style = TextStyle(

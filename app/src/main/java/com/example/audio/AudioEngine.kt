@@ -242,19 +242,11 @@ class AudioEngine private constructor(private val context: Context) : TextToSpee
   override fun onInit(status: Int) {
     if (status == TextToSpeech.SUCCESS) {
       val tts = textToSpeech ?: return
-      val candidateLocales = listOf(
-        Locale("ar", "SA"),
-        Locale("ar", "EG"),
-        Locale("ar"),
-        Locale.ROOT
-      )
-
-      for (loc in candidateLocales) {
-        val res = tts.setLanguage(loc)
-        if (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED) {
-          isTtsReady = true
-          break
-        }
+      isTtsReady = ensureArabicLocale(tts)
+      if (!isTtsReady) {
+        // Still allow English/Bengali TTS even if Arabic pack is absent
+        val enRes = tts.setLanguage(Locale.US)
+        isTtsReady = enRes != TextToSpeech.LANG_MISSING_DATA && enRes != TextToSpeech.LANG_NOT_SUPPORTED
       }
 
       tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -358,7 +350,24 @@ class AudioEngine private constructor(private val context: Context) : TextToSpee
    * - Pitch: Hardcoded -18% pitch shift (0.82f) specifically for deep authentic masculine tone
    * - Formant & Rate: 0.88x deliberate Tajweed delivery with chest-resonance acoustic dynamics
    */
+  private fun ensureArabicLocale(tts: TextToSpeech): Boolean {
+    val candidateLocales = listOf(
+      Locale("ar", "SA"),
+      Locale("ar", "EG"),
+      Locale("ar"),
+      Locale.ROOT
+    )
+    for (loc in candidateLocales) {
+      val res = tts.setLanguage(loc)
+      if (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED) {
+        return true
+      }
+    }
+    return false
+  }
+
   private fun executeDedicatedMaleQariPipeline(tts: TextToSpeech) {
+    ensureArabicLocale(tts)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
       val availableVoices: Set<Voice>? = tts.voices
       if (!availableVoices.isNullOrEmpty()) {
@@ -466,6 +475,7 @@ class AudioEngine private constructor(private val context: Context) : TextToSpee
    * Preserves exact 'ar-SA-ZariyahNeural' engine parameters and pitch settings untouched.
    */
   private fun executeFemaleQariaPipeline(tts: TextToSpeech) {
+    ensureArabicLocale(tts)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
       val availableVoices: Set<Voice>? = tts.voices
       if (!availableVoices.isNullOrEmpty()) {
@@ -658,6 +668,83 @@ class AudioEngine private constructor(private val context: Context) : TextToSpee
       // Step 3: Harmonic tone
       playSynthesizedHarmonicTone(arabicText, voice, onComplete)
     }
+  }
+
+  /**
+   * Speaks Daily Dhikr / Dua pronunciation in English ("EN"), Bengali ("BN"), or Arabic ("AR").
+   * Uses native Android TextToSpeech with locale matching and graceful fallbacks.
+   */
+  fun playLocalizedPronunciation(
+    text: String,
+    langCode: String,
+    fallbackEnglishText: String? = null,
+    voice: VoiceProfile = activeVoice,
+    onComplete: (() -> Unit)? = null
+  ) {
+    if (langCode.uppercase(Locale.ROOT) == "AR") {
+      playArabicText(text, voice, onComplete)
+      return
+    }
+
+    stop()
+    _lastSpokenText.value = text
+
+    val tts = textToSpeech
+    if (tts != null) {
+      val requestedLocales = when (langCode.uppercase(Locale.ROOT)) {
+        "BN" -> listOf(Locale("bn", "BD"), Locale("bn", "IN"), Locale("bn"))
+        else -> listOf(Locale.US, Locale.UK, Locale.ENGLISH)
+      }
+
+      var matched = false
+      var textToSpeak = text
+      for (loc in requestedLocales) {
+        val res = tts.setLanguage(loc)
+        if (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED) {
+          matched = true
+          break
+        }
+      }
+
+      if (!matched && langCode.uppercase(Locale.ROOT) == "BN" && !fallbackEnglishText.isNullOrBlank()) {
+        for (loc in listOf(Locale.US, Locale.UK, Locale.ENGLISH)) {
+          val res = tts.setLanguage(loc)
+          if (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED) {
+            matched = true
+            textToSpeak = fallbackEnglishText
+            break
+          }
+        }
+      }
+
+      if (matched) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+          val langPrefix = if (textToSpeak === fallbackEnglishText || langCode.uppercase(Locale.ROOT) == "EN") "en" else "bn"
+          val matchingVoices = tts.voices?.filter {
+            it.locale.language.startsWith(langPrefix, ignoreCase = true)
+          }.orEmpty()
+          if (matchingVoices.isNotEmpty()) {
+            val picked = findBestMatchingVoice(matchingVoices, voice)
+            if (picked != null) tts.voice = picked
+          }
+        }
+        tts.setPitch(if (voice == VoiceProfile.MALE_QARI) 0.92f else 1.15f)
+        tts.setSpeechRate(0.90f)
+        onCurrentPlayComplete = onComplete
+        _isPlayingState.value = true
+
+        val utteranceId = "loc_${langCode}_${System.currentTimeMillis()}_${textToSpeak.hashCode()}"
+        val params = Bundle().apply {
+          putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
+          putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+          putString(TextToSpeech.Engine.KEY_PARAM_VOLUME, "1.0")
+        }
+        val res = tts.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+        if (res == TextToSpeech.SUCCESS) return
+      }
+    }
+
+    playSynthesizedHarmonicTone(text, voice, onComplete)
   }
 
   /**

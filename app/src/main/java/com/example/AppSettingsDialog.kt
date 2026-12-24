@@ -540,38 +540,13 @@ fun AppSettingsDialog(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        Row(
-          modifier = Modifier.fillMaxWidth(),
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-          listOf(
-            "BN" to "বাংলা (BN)",
-            "EN" to "English (EN)",
-            "AR" to "العربية (AR)"
-          ).forEach { (code, label) ->
-            val isCurrent = selectedLang == code
-            Surface(
-              shape = RoundedCornerShape(10.dp),
-              color = if (isCurrent) RoyalEmerald else Color(0xFFF1F5F9),
-              border = BorderStroke(1.dp, if (isCurrent) RoyalEmerald else Color(0xFFCBD5E1)),
-              modifier = Modifier
-                .weight(1f)
-                .clickable { onLanguageChange(code) }
-                .testTag("settings_lang_$code")
-            ) {
-              Text(
-                text = label,
-                style = TextStyle(
-                  fontSize = 11.sp,
-                  fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                  color = if (isCurrent) Color.White else Color(0xFF334155),
-                  textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                ),
-                modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
-              )
-            }
-          }
-        }
+        PersistentLanguageSegmentedBar(
+          selectedLang = selectedLang,
+          onLanguageChange = onLanguageChange,
+          compact = true,
+          isDark = false,
+          testTagPrefix = "settings_lang"
+        )
 
         Spacer(modifier = Modifier.height(20.dp))
 

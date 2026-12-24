@@ -174,6 +174,24 @@ class SoundManager(private val context: Context) {
     audioEngine.playArabicText(arabicText, gender.toVoiceProfile(), onComplete)
   }
 
+  fun playLocalizedPronunciation(
+    text: String,
+    langCode: String,
+    fallbackEnglishText: String? = null,
+    gender: VoiceGender = currentVoiceGender,
+    onComplete: (() -> Unit)? = null
+  ) {
+    audioEngine.playLocalizedPronunciation(
+      text = text,
+      langCode = langCode,
+      fallbackEnglishText = fallbackEnglishText,
+      voice = gender.toVoiceProfile(),
+      onComplete = onComplete
+    )
+  }
+
+  val isPlayingStateFlow get() = audioEngine.isPlayingState
+
   /**
    * Preview a voice sample so users can hear the difference directly in Settings.
    */

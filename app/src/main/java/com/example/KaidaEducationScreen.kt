@@ -174,6 +174,7 @@ fun KaidaEducationScreen(
       KaidaDigitalBookScreen(
         chapter = activeChapter!!,
         selectedLang = selectedLang,
+        onLanguageChange = onLanguageChange,
         soundManager = soundManager,
         onCloseBook = { activeChapter = null },
         onCompleteChapter = {
@@ -268,37 +269,13 @@ fun KaidaEducationScreen(
                 }
               }
 
-              // Language Switcher
-              Box {
-                IconButton(onClick = { showLanguageMenu = true }) {
-                  Icon(
-                    imageVector = Icons.Default.Language,
-                    contentDescription = "Language",
-                    tint = Color.White
-                  )
-                }
-                DropdownMenu(
-                  expanded = showLanguageMenu,
-                  onDismissRequest = { showLanguageMenu = false },
-                  modifier = Modifier.background(KaidaDarkGreen)
-                ) {
-                  listOf("BN" to "বাংলা", "EN" to "English", "AR" to "العربية").forEach { (code, name) ->
-                    DropdownMenuItem(
-                      text = {
-                        Text(
-                          text = name,
-                          color = Color.White,
-                          fontWeight = if (selectedLang == code) FontWeight.Bold else FontWeight.Normal
-                        )
-                      },
-                      onClick = {
-                        onLanguageChange(code)
-                        showLanguageMenu = false
-                      }
-                    )
-                  }
-                }
-              }
+              // Persistent Language Switcher
+              PersistentLanguageTopBarToggle(
+                selectedLang = selectedLang,
+                onLanguageChange = onLanguageChange,
+                menuContainerColor = KaidaDarkGreen,
+                modifier = Modifier.padding(end = 6.dp)
+              )
             }
           )
         }
@@ -760,6 +737,7 @@ private fun KaidaChapterTimelineCard(
 private fun KaidaDigitalBookScreen(
   chapter: KaidaChapter,
   selectedLang: String,
+  onLanguageChange: (String) -> Unit,
   soundManager: SoundManager,
   onCloseBook: () -> Unit,
   onCompleteChapter: () -> Unit
@@ -811,6 +789,14 @@ private fun KaidaDigitalBookScreen(
               tint = if (showTajweedLegend) KaidaGold else Color.White
             )
           }
+
+          // Persistent Language Switcher
+          PersistentLanguageTopBarToggle(
+            selectedLang = selectedLang,
+            onLanguageChange = onLanguageChange,
+            menuContainerColor = KaidaDarkGreen,
+            modifier = Modifier.padding(end = 4.dp)
+          )
 
           // Qari Toggle
           Surface(

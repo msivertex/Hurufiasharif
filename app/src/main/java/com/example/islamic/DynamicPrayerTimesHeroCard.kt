@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -64,7 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import java.util.Locale
+import java.util.Calendar
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -110,6 +111,37 @@ private fun formatStartTime(timeStr: String, lang: String): String {
     "BN" -> toBnDigits(timeStr)
     "AR" -> toArDigits(timeStr)
     else -> timeStr
+  }
+}
+
+private fun formatGregorianHeroDate(timeMillis: Long, lang: String): String {
+  val cal = Calendar.getInstance().apply { this.timeInMillis = timeMillis }
+  val day = cal.get(Calendar.DAY_OF_MONTH)
+  val monthIndex = cal.get(Calendar.MONTH).coerceIn(0, 11)
+  val year = cal.get(Calendar.YEAR)
+
+  return when (lang) {
+    "BN" -> {
+      val monthsBn = listOf(
+        "জানু", "ফেব্রু", "মার্চ", "এপ্রিল", "মে", "জুন",
+        "জুলাই", "আগস্ট", "সেপ্টে", "অক্টো", "নভে", "ডিসে"
+      )
+      "${toBnDigits(day)} ${monthsBn[monthIndex]} ${toBnDigits(year)}"
+    }
+    "AR" -> {
+      val monthsAr = listOf(
+        "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+        "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
+      )
+      "${toArDigits(day)} ${monthsAr[monthIndex]} ${toArDigits(year)}"
+    }
+    else -> {
+      val monthsEn = listOf(
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+      )
+      "$day ${monthsEn[monthIndex]} $year"
+    }
   }
 }
 
@@ -189,11 +221,14 @@ fun DynamicPrayerTimesHeroCard(
     else -> SkyAtmosphere.NIGHT_STARRY // "isha", "tahajjud", "fajr"
   }
 
-  // Localized texts
-  val hijriFormatted = when (selectedLang) {
-    "BN" -> "${toBnDigits(hijriInfo.day)}ই ${hijriInfo.monthNameBn} ${toBnDigits(hijriInfo.year)} হিজরী"
-    "AR" -> "${toArDigits(hijriInfo.day)} ${hijriInfo.monthNameAr} ${toArDigits(hijriInfo.year)} هـ"
-    else -> "${hijriInfo.day} ${hijriInfo.monthNameEn} ${hijriInfo.year} AH"
+  // Localized International Gregorian Date only (day key prevents UTC drift across midnight)
+  val localDayKey = remember(currentTimeMillis / 60000L) {
+    Calendar.getInstance().apply { timeInMillis = currentTimeMillis }.let {
+      "${it.get(Calendar.YEAR)}-${it.get(Calendar.DAY_OF_YEAR)}"
+    }
+  }
+  val gregDateDisplay = remember(localDayKey, selectedLang) {
+    formatGregorianHeroDate(currentTimeMillis, selectedLang)
   }
 
   val currentWaqtName = when (selectedLang) {
@@ -326,22 +361,53 @@ fun DynamicPrayerTimesHeroCard(
 
           Spacer(modifier = Modifier.width(8.dp))
 
-          // Right: Current Hijri Date
+          // Right: International Gregorian Date only inside frosted-glass pill
           Surface(
             shape = RoundedCornerShape(12.dp),
-            color = Color.Black.copy(alpha = 0.28f),
-            border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.22f))
+            color = if (atmosphere == SkyAtmosphere.NIGHT_STARRY) {
+              Color(0xFF0B132B).copy(alpha = 0.45f)
+            } else {
+              Color(0xFF0F172A).copy(alpha = 0.30f)
+            },
+            border = BorderStroke(
+              width = 0.9.dp,
+              brush = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.38f), Color.White.copy(alpha = 0.14f))
+              )
+            ),
+            modifier = Modifier.testTag("hero_gregorian_date_pill")
           ) {
-            Text(
-              text = hijriFormatted,
-              style = TextStyle(
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = 0.95f)
-              ),
-              modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-              maxLines = 1
-            )
+            Box(
+              modifier = Modifier.background(
+                Brush.verticalGradient(
+                  listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.04f))
+                )
+              )
+            ) {
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.5.dp)
+              ) {
+                Icon(
+                  imageVector = Icons.Default.CalendarMonth,
+                  contentDescription = null,
+                  tint = Color.White.copy(alpha = 0.85f),
+                  modifier = Modifier.size(13.dp)
+                )
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                  text = gregDateDisplay,
+                  style = TextStyle(
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White.copy(alpha = 0.96f),
+                    letterSpacing = 0.2.sp
+                  ),
+                  maxLines = 1,
+                  softWrap = false
+                )
+              }
+            }
           }
         }
 
@@ -355,14 +421,9 @@ fun DynamicPrayerTimesHeroCard(
           selectedLang = selectedLang,
           startFormatted = formatStartTime(currentPrayer.timeFormatted, selectedLang),
           endFormatted = formatStartTime(nextPrayer.timeFormatted, selectedLang),
-          midpointLabel = when {
-            atmosphere == SkyAtmosphere.NIGHT_STARRY -> if (selectedLang == "BN") "মধ্যরাত / তাহাজ্জুদ" else if (selectedLang == "AR") "منتصف الليل / التهجد" else "Midnight / Tahajjud"
-            atmosphere == SkyAtmosphere.SUNSET_TWILIGHT -> if (selectedLang == "BN") "গোধূলি" else if (selectedLang == "AR") "الشفق" else "Twilight"
-            else -> if (selectedLang == "BN") "মধ্যাহ্ন" else if (selectedLang == "AR") "الظهيرة" else "Midday"
-          },
           modifier = Modifier
             .fillMaxWidth()
-            .height(132.dp)
+            .height(126.dp)
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -510,16 +571,140 @@ fun DynamicPrayerTimesHeroCard(
           }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        // 5. HIGH-CONTRAST ACTION BUTTON (Full-width frosted glass primary button with dark slate #0f172a text)
+        // 4B. INTERACTIVE 5-WAQT STRIP (Tap to open Full Prayer Timetable modal)
+        val fiveWaqtPrayers = liveSchedule.compulsoryPrayers()
+        val glassStripBaseColor = when (atmosphere) {
+          SkyAtmosphere.NIGHT_STARRY -> Color(0xFF0B132B).copy(alpha = 0.48f)
+          SkyAtmosphere.SUNSET_TWILIGHT -> Color(0xFF1E072E).copy(alpha = 0.40f)
+          SkyAtmosphere.DAY_SUNSHINE -> Color(0xFF0F172A).copy(alpha = 0.34f)
+        }
         Surface(
-          shape = RoundedCornerShape(14.dp),
-          color = Color(0xFFF8FAFC).copy(alpha = 0.94f),
-          border = BorderStroke(1.dp, Color.White),
-          shadowElevation = 4.dp,
+          shape = RoundedCornerShape(16.dp),
+          color = glassStripBaseColor,
+          border = BorderStroke(
+            width = 1.dp,
+            brush = Brush.verticalGradient(
+              listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.12f))
+            )
+          ),
           modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 52.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onOpenFullTimetable() }
+            .testTag("five_waqt_strip")
+        ) {
+          Row(
+            modifier = Modifier
+              .fillMaxWidth()
+              .background(
+                Brush.verticalGradient(
+                  listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.02f))
+                )
+              )
+              .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+          ) {
+            fiveWaqtPrayers.forEach { entry ->
+              val isActiveWaqt = entry.id == currentPrayer.id
+              val waqtLabel = when (selectedLang) {
+                "BN" -> entry.nameBn
+                "AR" -> entry.nameAr
+                else -> entry.nameEn
+              }
+              val waqtTime = formatStartTime(entry.timeFormatted, selectedLang)
+
+              Box(
+                modifier = Modifier
+                  .weight(1f)
+                  .clip(RoundedCornerShape(11.dp))
+                  .background(
+                    if (isActiveWaqt) {
+                      Brush.verticalGradient(
+                        listOf(
+                          Color(0xFF10B981).copy(alpha = 0.38f),
+                          Color(0xFF059669).copy(alpha = 0.20f)
+                        )
+                      )
+                    } else {
+                      Brush.verticalGradient(
+                        listOf(
+                          Color.White.copy(alpha = 0.06f),
+                          Color.Transparent
+                        )
+                      )
+                    }
+                  )
+                  .then(
+                    if (isActiveWaqt) {
+                      Modifier.border(
+                        width = 0.9.dp,
+                        color = Color(0xFF34D399).copy(alpha = 0.75f),
+                        shape = RoundedCornerShape(11.dp)
+                      )
+                    } else {
+                      Modifier
+                    }
+                  )
+                  .padding(horizontal = 2.dp, vertical = 5.dp),
+                contentAlignment = Alignment.Center
+              ) {
+                Column(
+                  horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                  Text(
+                    text = waqtLabel,
+                    style = TextStyle(
+                      fontSize = 10.sp,
+                      fontWeight = if (isActiveWaqt) FontWeight.Bold else FontWeight.Medium,
+                      color = if (isActiveWaqt) Color(0xFFD1FAE5) else Color.White.copy(alpha = 0.80f)
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                  )
+                  Spacer(modifier = Modifier.height(2.dp))
+                  Text(
+                    text = waqtTime,
+                    style = TextStyle(
+                      fontSize = 9.sp,
+                      fontWeight = FontWeight.Bold,
+                      color = if (isActiveWaqt) Color.White else Color.White.copy(alpha = 0.94f)
+                    ),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip
+                  )
+                }
+              }
+            }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // 5. TRANSLUCENT FROSTED-GLASS ACTION BUTTON (Matches dark sky & all atmospheric themes)
+        val actionGlassBg = when (atmosphere) {
+          SkyAtmosphere.NIGHT_STARRY -> Color(0xFF0B132B).copy(alpha = 0.50f)
+          SkyAtmosphere.SUNSET_TWILIGHT -> Color(0xFF1E072E).copy(alpha = 0.42f)
+          SkyAtmosphere.DAY_SUNSHINE -> Color(0xFF0F172A).copy(alpha = 0.36f)
+        }
+        Surface(
+          shape = RoundedCornerShape(14.dp),
+          color = actionGlassBg,
+          border = BorderStroke(
+            width = 1.dp,
+            brush = Brush.verticalGradient(
+              listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.16f))
+            )
+          ),
+          shadowElevation = 2.dp,
+          modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(14.dp))
             .clickable { onOpenFullTimetable() }
             .testTag("btn_view_full_timetable")
@@ -527,24 +712,41 @@ fun DynamicPrayerTimesHeroCard(
           Row(
             modifier = Modifier
               .fillMaxWidth()
-              .padding(vertical = 12.dp),
+              .background(
+                Brush.horizontalGradient(
+                  listOf(
+                    Color.White.copy(alpha = 0.16f),
+                    Color.White.copy(alpha = 0.08f),
+                    Color.White.copy(alpha = 0.14f)
+                  )
+                )
+              )
+              .padding(vertical = 13.dp, horizontal = 14.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
           ) {
             Icon(
               imageVector = Icons.Default.CalendarMonth,
               contentDescription = null,
-              tint = Color(0xFF0F172A),
+              tint = Color.White,
               modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-              text = if (selectedLang == "BN") "পূর্ণ সময়সূচি" else if (selectedLang == "AR") "الجدول الزمني الكامل" else "Full Monthly Timetable",
+              text = when (selectedLang) {
+                "BN" -> "পূর্ণ মাসিক সময়সূচি"
+                "AR" -> "الجدول الشهري الكامل"
+                else -> "Full Monthly Timetable"
+              },
               style = TextStyle(
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF0F172A)
-              )
+                color = Color.White,
+                letterSpacing = 0.2.sp
+              ),
+              maxLines = 1,
+              softWrap = false,
+              overflow = TextOverflow.Ellipsis
             )
           }
         }
@@ -1016,7 +1218,6 @@ private fun GlowingCelestialArc(
   selectedLang: String,
   startFormatted: String,
   endFormatted: String,
-  midpointLabel: String,
   modifier: Modifier = Modifier
 ) {
   val infiniteTransition = rememberInfiniteTransition(label = "celestial_anim")
@@ -1186,37 +1387,32 @@ private fun GlowingCelestialArc(
       }
     }
 
-    // Top Center Midpoint Badge (Tahajjud / Midday)
-    Surface(
-      shape = RoundedCornerShape(10.dp),
-      color = Color.Black.copy(alpha = 0.35f),
-      border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.22f)),
-      modifier = Modifier
-        .align(Alignment.TopCenter)
-        .padding(top = 2.dp)
-    ) {
-      Text(
-        text = midpointLabel,
-        style = TextStyle(
-          fontSize = 10.sp,
-          color = Color.White.copy(alpha = 0.92f),
-          fontWeight = FontWeight.SemiBold
-        ),
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.5.dp)
-      )
+    val indicatorGlassBg = when (atmosphere) {
+      SkyAtmosphere.NIGHT_STARRY -> Color(0xFF0B132B).copy(alpha = 0.48f)
+      SkyAtmosphere.SUNSET_TWILIGHT -> Color(0xFF1E072E).copy(alpha = 0.38f)
+      SkyAtmosphere.DAY_SUNSHINE -> Color(0xFF0F172A).copy(alpha = 0.32f)
     }
+    val indicatorGlassBorder = Brush.verticalGradient(
+      listOf(Color.White.copy(alpha = 0.40f), Color.White.copy(alpha = 0.14f))
+    )
+    val indicatorGlassSheen = Brush.verticalGradient(
+      listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.03f))
+    )
 
-    // Bottom Start Time Label: Frosted glass container with proper margin padding
+    // Bottom Start Time Label: Translucent frosted-glass container
     Surface(
-      shape = RoundedCornerShape(10.dp),
-      color = Color.Black.copy(alpha = 0.32f),
-      border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.22f)),
+      shape = RoundedCornerShape(12.dp),
+      color = indicatorGlassBg,
+      border = BorderStroke(0.9.dp, indicatorGlassBorder),
       modifier = Modifier
         .align(Alignment.BottomStart)
         .padding(start = 14.dp, bottom = 4.dp)
+        .testTag("celestial_start_pill")
     ) {
       Column(
-        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+        modifier = Modifier
+          .background(indicatorGlassSheen)
+          .padding(horizontal = 10.dp, vertical = 5.dp)
       ) {
         Text(
           text = when (selectedLang) {
@@ -1226,10 +1422,11 @@ private fun GlowingCelestialArc(
           },
           style = TextStyle(
             fontSize = 9.5.sp,
-            color = Color.White.copy(alpha = 0.80f),
+            color = Color.White.copy(alpha = 0.78f),
             fontWeight = FontWeight.Medium
           ),
-          maxLines = 1
+          maxLines = 1,
+          softWrap = false
         )
         Text(
           text = startFormatted,
@@ -1244,18 +1441,21 @@ private fun GlowingCelestialArc(
       }
     }
 
-    // Bottom End Time Label: Frosted glass container with proper margin padding
+    // Bottom End Time Label: Translucent frosted-glass container
     Surface(
-      shape = RoundedCornerShape(10.dp),
-      color = Color.Black.copy(alpha = 0.32f),
-      border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.22f)),
+      shape = RoundedCornerShape(12.dp),
+      color = indicatorGlassBg,
+      border = BorderStroke(0.9.dp, indicatorGlassBorder),
       modifier = Modifier
         .align(Alignment.BottomEnd)
         .padding(end = 14.dp, bottom = 4.dp)
+        .testTag("celestial_end_pill")
     ) {
       Column(
         horizontalAlignment = Alignment.End,
-        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+        modifier = Modifier
+          .background(indicatorGlassSheen)
+          .padding(horizontal = 10.dp, vertical = 5.dp)
       ) {
         Text(
           text = when (selectedLang) {
@@ -1265,10 +1465,11 @@ private fun GlowingCelestialArc(
           },
           style = TextStyle(
             fontSize = 9.5.sp,
-            color = Color.White.copy(alpha = 0.80f),
+            color = Color.White.copy(alpha = 0.78f),
             fontWeight = FontWeight.Medium
           ),
-          maxLines = 1
+          maxLines = 1,
+          softWrap = false
         )
         Text(
           text = endFormatted,

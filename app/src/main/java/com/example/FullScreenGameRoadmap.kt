@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.sp
 fun FullScreenGameRoadmap(
   gameMode: GameMode,
   selectedLang: String,
+  onLanguageChange: (String) -> Unit = {},
   soundManager: SoundManager,
   onExit: () -> Unit
 ) {
@@ -170,6 +171,14 @@ fun FullScreenGameRoadmap(
               tint = Color.White
             )
           }
+        },
+        actions = {
+          PersistentLanguageTopBarToggle(
+            selectedLang = selectedLang,
+            onLanguageChange = onLanguageChange,
+            menuContainerColor = gameMode.primaryColor,
+            modifier = Modifier.padding(end = 8.dp)
+          )
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = gameMode.primaryColor)
       )

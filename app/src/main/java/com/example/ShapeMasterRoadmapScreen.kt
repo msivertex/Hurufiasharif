@@ -202,46 +202,14 @@ fun ShapeMasterRoadmapScreen(
 
             Spacer(modifier = Modifier.width(6.dp))
 
-            // Language Switcher Dropdown
-            Box {
-              IconButton(
-                onClick = { showLanguageMenu = true },
-                modifier = Modifier.testTag("roadmap_lang_btn")
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Language,
-                  contentDescription = "Language",
-                  tint = Color.White
-                )
-              }
-
-              DropdownMenu(
-                expanded = showLanguageMenu,
-                onDismissRequest = { showLanguageMenu = false },
-                modifier = Modifier.background(RoyalEmerald)
-              ) {
-                listOf("BN", "EN", "AR").forEach { lang ->
-                  val label = when (lang) {
-                    "BN" -> "BN (বাংলা)"
-                    "AR" -> "AR (العربية)"
-                    else -> "EN (English)"
-                  }
-                  DropdownMenuItem(
-                    text = {
-                      Text(
-                        text = label,
-                        color = Color.White,
-                        fontWeight = if (selectedLang == lang) FontWeight.Bold else FontWeight.Normal
-                      )
-                    },
-                    onClick = {
-                      onLanguageChange(lang)
-                      showLanguageMenu = false
-                    }
-                  )
-                }
-              }
-            }
+            // Persistent Language Switcher
+            PersistentLanguageTopBarToggle(
+              selectedLang = selectedLang,
+              onLanguageChange = onLanguageChange,
+              menuContainerColor = RoyalEmerald,
+              triggerTestTag = "roadmap_lang_btn",
+              modifier = Modifier.padding(end = 6.dp)
+            )
           }
         )
       }

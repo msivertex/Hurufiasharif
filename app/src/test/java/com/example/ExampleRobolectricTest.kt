@@ -200,5 +200,33 @@ class ExampleRobolectricTest {
     assert(hijriDate.monthNameAr.isNotEmpty())
     assert(hijriDate.moonPhaseEmoji.isNotEmpty())
   }
+
+  @Test
+  fun `verify persistent language selection defaults to EN and toggles EN AR BN`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+
+    // Default initial language must be EN
+    val initial = AuthSessionManager.getSelectedLanguage(context)
+    assertEquals("EN", initial)
+    assertEquals("EN", AuthSessionManager.selectedLanguageFlow.value)
+
+    // Switch to Arabic and verify persistence + flow
+    AuthSessionManager.saveSelectedLanguage(context, "AR")
+    assertEquals("AR", AuthSessionManager.getSelectedLanguage(context))
+    assertEquals("AR", AuthSessionManager.selectedLanguageFlow.value)
+    assertEquals(AppLanguageOption.ARABIC, AppLanguageOption.fromCode("AR"))
+
+    // Switch to Bengali and verify persistence + flow
+    AuthSessionManager.saveSelectedLanguage(context, "BN")
+    assertEquals("BN", AuthSessionManager.getSelectedLanguage(context))
+    assertEquals("BN", AuthSessionManager.selectedLanguageFlow.value)
+    assertEquals(AppLanguageOption.BENGALI, AppLanguageOption.fromCode("BN"))
+
+    // Switch back to English
+    AuthSessionManager.saveSelectedLanguage(context, "EN")
+    assertEquals("EN", AuthSessionManager.getSelectedLanguage(context))
+    assertEquals("EN", AuthSessionManager.selectedLanguageFlow.value)
+    assertEquals(AppLanguageOption.ENGLISH, AppLanguageOption.fromCode("EN"))
+  }
 }
 

@@ -163,6 +163,7 @@ fun AmparaSurahScreen(
       InteractiveAyahReader(
         surah = selectedSurah!!,
         selectedLang = selectedLang,
+        onLanguageChange = onLanguageChange,
         soundManager = soundManager,
         onBack = { selectedSurah = null }
       )
@@ -230,33 +231,13 @@ fun AmparaSurahScreen(
                 }
               }
 
-              // Language Menu
-              Box {
-                IconButton(onClick = { showLanguageMenu = true }) {
-                  Icon(imageVector = Icons.Default.Language, contentDescription = "Language", tint = Color.White)
-                }
-                DropdownMenu(
-                  expanded = showLanguageMenu,
-                  onDismissRequest = { showLanguageMenu = false },
-                  modifier = Modifier.background(AmparaDarkGreen)
-                ) {
-                  listOf("BN" to "বাংলা", "EN" to "English", "AR" to "العربية").forEach { (code, name) ->
-                    DropdownMenuItem(
-                      text = {
-                        Text(
-                          text = name,
-                          color = Color.White,
-                          fontWeight = if (selectedLang == code) FontWeight.Bold else FontWeight.Normal
-                        )
-                      },
-                      onClick = {
-                        onLanguageChange(code)
-                        showLanguageMenu = false
-                      }
-                    )
-                  }
-                }
-              }
+              // Persistent Language Toggle
+              PersistentLanguageTopBarToggle(
+                selectedLang = selectedLang,
+                onLanguageChange = onLanguageChange,
+                menuContainerColor = AmparaDarkGreen,
+                modifier = Modifier.padding(end = 6.dp)
+              )
             }
           )
         }
@@ -502,6 +483,7 @@ private fun SurahListItemCard(
 private fun InteractiveAyahReader(
   surah: Surah,
   selectedLang: String,
+  onLanguageChange: (String) -> Unit,
   soundManager: SoundManager,
   onBack: () -> Unit
 ) {
@@ -599,6 +581,14 @@ private fun InteractiveAyahReader(
               tint = if (showTajweedLegend) AmparaGold else Color.White
             )
           }
+
+          // Persistent Language Toggle
+          PersistentLanguageTopBarToggle(
+            selectedLang = selectedLang,
+            onLanguageChange = onLanguageChange,
+            menuContainerColor = AmparaDarkGreen,
+            modifier = Modifier.padding(end = 4.dp)
+          )
 
           // Voice Toggle (Qari / Qaria)
           Surface(

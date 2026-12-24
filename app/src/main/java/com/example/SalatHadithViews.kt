@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -73,6 +74,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -83,375 +85,21 @@ import com.example.ui.theme.RoyalEmerald
 /**
  * 1. SALAT RULES & GUIDE FULL-SCREEN VIEW
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SalatGuideScreen(
   selectedLang: String,
+  onLanguageChange: (String) -> Unit = {},
+  initialSubSectionId: String? = null,
+  onOpenAiAssistant: (() -> Unit)? = null,
   onBack: () -> Unit
 ) {
-  var selectedTab by remember { mutableIntStateOf(0) }
-  val tabs = when (selectedLang) {
-    "EN" -> listOf("Step-by-Step", "Rakats Table", "Essential Rules")
-    "AR" -> listOf("خطوات الصلاة", "جدول الركعات", "أحكام وشروط")
-    else -> listOf("নামাজের নিয়ম", "রাকাত তালিকা", "জরুরি হুকুম")
-  }
-
-  Scaffold(
-    containerColor = BackgroundGray,
-    topBar = {
-      TopAppBar(
-        title = {
-          Text(
-            text = when (selectedLang) {
-              "EN" -> "Salat Guide & Rules"
-              "AR" -> "دليل وأحكام الصلاة"
-              else -> "নামাজের নিয়ম ও হুকুমাত"
-            },
-            style = TextStyle(
-              fontSize = 19.sp,
-              fontWeight = FontWeight.Bold,
-              color = Color.White
-            )
-          )
-        },
-        navigationIcon = {
-          IconButton(onClick = onBack) {
-            Icon(
-              imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-              contentDescription = "Back",
-              tint = Color.White
-            )
-          }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = RoyalEmerald)
-      )
-    }
-  ) { padding ->
-    Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(padding)
-        .navigationBarsPadding(),
-      horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-      TabRow(
-        selectedTabIndex = selectedTab,
-        containerColor = Color.White,
-        contentColor = RoyalEmerald,
-        indicator = { tabPositions ->
-          TabRowDefaults.SecondaryIndicator(
-            modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
-            color = RoyalEmerald,
-            height = 3.dp
-          )
-        }
-      ) {
-        tabs.forEachIndexed { index, title ->
-          Tab(
-            selected = selectedTab == index,
-            onClick = { selectedTab = index },
-            text = {
-              Text(
-                text = title,
-                style = TextStyle(
-                  fontSize = 14.sp,
-                  fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium,
-                  color = if (selectedTab == index) RoyalEmerald else Color(0xFF64748B)
-                )
-              )
-            }
-          )
-        }
-      }
-
-      Box(
-        modifier = Modifier
-          .fillMaxSize()
-          .widthIn(max = 680.dp)
-          .padding(horizontal = 16.dp, vertical = 12.dp)
-      ) {
-        when (selectedTab) {
-          0 -> {
-            LazyColumn(
-              verticalArrangement = Arrangement.spacedBy(12.dp),
-              modifier = Modifier.fillMaxSize()
-            ) {
-              item {
-                Card(
-                  shape = RoundedCornerShape(16.dp),
-                  colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F5E9)),
-                  border = BorderStroke(1.dp, RoyalEmerald.copy(alpha = 0.3f)),
-                  modifier = Modifier.fillMaxWidth()
-                ) {
-                  Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                  ) {
-                    Text(text = "💡", fontSize = 24.sp)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                      text = when (selectedLang) {
-                        "EN" -> "Step-by-step visual guidance for performing perfect Salah with Khushu."
-                        "AR" -> "دليل عملي مصور لأداء صلاة صحيحة بخشوع وطمأنينة."
-                        else -> "সহিহ নামাজ আদায়ের ধারাবাহিক ধাপসমূহ। প্রতিটি পর্বে তাসবীহ ও নির্দেশিকা দেওয়া হলো।"
-                      },
-                      style = TextStyle(fontSize = 13.sp, color = Color(0xFF1B5E20), lineHeight = 18.sp)
-                    )
-                  }
-                }
-              }
-
-              items(SalatRepository.stepsList) { step ->
-                Card(
-                  shape = RoundedCornerShape(16.dp),
-                  colors = CardDefaults.cardColors(containerColor = Color.White),
-                  elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                  border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                  modifier = Modifier.fillMaxWidth()
-                ) {
-                  Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                      modifier = Modifier.fillMaxWidth(),
-                      horizontalArrangement = Arrangement.SpaceBetween,
-                      verticalAlignment = Alignment.CenterVertically
-                    ) {
-                      Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                          modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(RoyalEmerald),
-                          contentAlignment = Alignment.Center
-                        ) {
-                          Text(
-                            text = "${step.stepNumber}",
-                            style = TextStyle(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                          )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                          text = if (selectedLang == "BN") step.titleBn else step.titleEn,
-                          style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
-                        )
-                      }
-                      Text(text = step.iconEmoji, fontSize = 22.sp)
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    // Arabic Phrase Box
-                    Surface(
-                      color = Color(0xFFF8FAFC),
-                      shape = RoundedCornerShape(10.dp),
-                      border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                      modifier = Modifier.fillMaxWidth()
-                    ) {
-                      Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                          text = step.arabicPhrase,
-                          style = TextStyle(
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = RoyalEmerald,
-                            fontFamily = FontFamily.Serif,
-                            textAlign = TextAlign.Center
-                          ),
-                          modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                          text = if (selectedLang == "BN") step.pronunciationBn else step.pronunciationEn,
-                          style = TextStyle(fontSize = 12.sp, color = Color(0xFF475569), fontWeight = FontWeight.Medium)
-                        )
-                      }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                      text = if (selectedLang == "BN") "অর্থ: ${step.meaningBn}" else "Meaning: ${step.meaningEn}",
-                      style = TextStyle(fontSize = 13.sp, color = Color(0xFF334155), lineHeight = 18.sp)
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                      text = if (selectedLang == "BN") "পদ্ধতি: ${step.instructionBn}" else "Guide: ${step.instructionEn}",
-                      style = TextStyle(fontSize = 12.sp, color = Color(0xFF64748B), lineHeight = 17.sp)
-                    )
-                  }
-                }
-              }
-
-              item { Spacer(modifier = Modifier.height(24.dp)) }
-            }
-          }
-
-          1 -> {
-            LazyColumn(
-              verticalArrangement = Arrangement.spacedBy(10.dp),
-              modifier = Modifier.fillMaxSize()
-            ) {
-              item {
-                Card(
-                  shape = RoundedCornerShape(16.dp),
-                  colors = CardDefaults.cardColors(containerColor = Color.White),
-                  elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                  border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                  modifier = Modifier.fillMaxWidth()
-                ) {
-                  Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                      text = when (selectedLang) {
-                        "EN" -> "Daily 5 Prayers Rakat Table"
-                        "AR" -> "جدول ركعات الصلوات الخمس"
-                        else -> "দৈনিক ৫ ওয়াক্তের পূর্ণাঙ্গ রাকাত তালিকা"
-                      },
-                      style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = RoyalEmerald)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    SalatRepository.rakatList.forEach { rakat ->
-                      Row(
-                        modifier = Modifier
-                          .fillMaxWidth()
-                          .clip(RoundedCornerShape(10.dp))
-                          .background(Color(0xFFF8FAFC))
-                          .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                      ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                          Text(text = rakat.iconEmoji, fontSize = 20.sp)
-                          Spacer(modifier = Modifier.width(10.dp))
-                          Column {
-                            Text(
-                              text = if (selectedLang == "BN") rakat.prayerNameBn else rakat.prayerNameEn,
-                              style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E293B))
-                            )
-                            val details = buildString {
-                              if (rakat.sunnahMuakkadah > 0) append("সুন্নতে মুয়াক্কাদা: ${rakat.sunnahMuakkadah} | ")
-                              if (rakat.farz > 0) append("ফরজ: ${rakat.farz} | ")
-                              if (rakat.witr > 0) append("বিতর: ${rakat.witr} | ")
-                              if (rakat.nafl > 0) append("নফল: ${rakat.nafl}")
-                            }.removeSuffix(" | ")
-                            Text(
-                              text = details,
-                              style = TextStyle(fontSize = 11.sp, color = Color(0xFF64748B))
-                            )
-                          }
-                        }
-
-                        Surface(
-                          color = RoyalEmerald.copy(alpha = 0.12f),
-                          shape = RoundedCornerShape(8.dp)
-                        ) {
-                          Text(
-                            text = "${rakat.totalRakats} রাকাত",
-                            style = TextStyle(
-                              color = RoyalEmerald,
-                              fontWeight = FontWeight.Bold,
-                              fontSize = 13.sp
-                            ),
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                          )
-                        }
-                      }
-                      Spacer(modifier = Modifier.height(6.dp))
-                    }
-                  }
-                }
-              }
-              item { Spacer(modifier = Modifier.height(24.dp)) }
-            }
-          }
-
-          2 -> {
-            LazyColumn(
-              verticalArrangement = Arrangement.spacedBy(12.dp),
-              modifier = Modifier.fillMaxSize()
-            ) {
-              item {
-                Card(
-                  shape = RoundedCornerShape(16.dp),
-                  colors = CardDefaults.cardColors(containerColor = Color.White),
-                  elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                  border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                  modifier = Modifier.fillMaxWidth()
-                ) {
-                  Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                      text = when (selectedLang) {
-                        "EN" -> "Conditions of Valid Prayer (Shurut)"
-                        "AR" -> "شروط صحة الصلاة"
-                        else -> "নামাজের পূর্বশর্ত (আহকাম ও আরকান)"
-                      },
-                      style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = RoyalEmerald)
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    val rules = listOf(
-                      "১. শরীর পবিত্র হওয়া (ওজু বা গোসল থাকা)" to "Ensure spiritual purity via Wudu or Ghusl.",
-                      "২. পরিধেয় কাপড় পবিত্র হওয়া" to "Clean and pure clothing free from Najasa.",
-                      "৩. নামাজের স্থান পবিত্র হওয়া" to "Clean prayer spot/mat.",
-                      "৪. সতর বা শরীর আবৃত রাখা" to "Covering awrah properly.",
-                      "৫. কেবলামুখী হওয়া" to "Facing the Holy Qiblah.",
-                      "৬. ওয়াক্ত অনুযায়ী নামাজ পড়া" to "Performing within valid prayer time.",
-                      "৭. মনে মনে নিয়ত করা" to "Sincere intention in the heart."
-                    )
-
-                    rules.forEach { (bn, en) ->
-                      Row(
-                        modifier = Modifier
-                          .fillMaxWidth()
-                          .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                      ) {
-                        Icon(
-                          imageVector = Icons.Default.Check,
-                          contentDescription = "Check",
-                          tint = RoyalEmerald,
-                          modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                          text = if (selectedLang == "BN") bn else en,
-                          style = TextStyle(fontSize = 13.sp, color = Color(0xFF334155), lineHeight = 18.sp)
-                        )
-                      }
-                    }
-                  }
-                }
-              }
-
-              item {
-                Card(
-                  shape = RoundedCornerShape(16.dp),
-                  colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFBEB)),
-                  border = BorderStroke(1.dp, Color(0xFFFDE68A)),
-                  modifier = Modifier.fillMaxWidth()
-                ) {
-                  Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                      text = "সাহু সিজদার হুকুম (Sujud as-Sahw)",
-                      style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFFB45309))
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                      text = when (selectedLang) {
-                        "EN" -> "If a Wajib is missed inadvertently or delayed, perform Tashahhud in final sitting, turn salam to the right only, make two prostrations, and repeat Tashahhud, Durood, and Salam."
-                        else -> "নামাজের কোনো ওয়াজিব ভুলবশত ছুটে গেলে বা বিলম্ব হলে শেষ বৈঠকে তাশাহহুদ পড়ে শুধু ডান দিকে সালাম ফিরিয়ে দুটি অতিরিক্ত সিজদা করতে হয়, এরপর পুনরায় তাশাহহুদ, দরূদ ও দোয়া মাছুরা পড়ে উভয় দিকে সালাম ফিরাতে হয়।"
-                      },
-                      style = TextStyle(fontSize = 13.sp, color = Color(0xFF78350F), lineHeight = 18.sp)
-                    )
-                  }
-                }
-              }
-
-              item { Spacer(modifier = Modifier.height(24.dp)) }
-            }
-          }
-        }
-      }
-    }
-  }
+  com.example.namaz.NamazHubScreen(
+    selectedLang = selectedLang,
+    onLanguageChange = onLanguageChange,
+    initialSubSectionId = initialSubSectionId,
+    onOpenAiAssistant = onOpenAiAssistant,
+    onBack = onBack
+  )
 }
 
 /**
@@ -461,6 +109,7 @@ fun SalatGuideScreen(
 @Composable
 fun HadithCollectionScreen(
   selectedLang: String,
+  onLanguageChange: (String) -> Unit = {},
   onBack: () -> Unit
 ) {
   val context = LocalContext.current
@@ -514,6 +163,14 @@ fun HadithCollectionScreen(
               tint = Color.White
             )
           }
+        },
+        actions = {
+          PersistentLanguageTopBarToggle(
+            selectedLang = selectedLang,
+            onLanguageChange = onLanguageChange,
+            menuContainerColor = RoyalEmerald,
+            modifier = Modifier.padding(end = 8.dp)
+          )
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = RoyalEmerald)
       )
@@ -937,6 +594,19 @@ fun VirtuousDeedDialog(
   }
 }
 
+private fun localizeTimetableDigits(input: String, lang: String): String {
+  val digits = when (lang) {
+    "BN" -> charArrayOf('০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯')
+    "AR" -> charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+    else -> return input
+  }
+  val sb = StringBuilder(input.length)
+  for (c in input) {
+    if (c in '0'..'9') sb.append(digits[c - '0']) else sb.append(c)
+  }
+  return sb.toString()
+}
+
 /**
  * 5. FULL PRAYER TIMETABLE MODAL DIALOG
  */
@@ -946,6 +616,22 @@ fun FullTimetableDialog(
   selectedLang: String,
   onDismiss: () -> Unit
 ) {
+  val closeLabel = when (selectedLang) {
+    "BN" -> "বন্ধ করুন"
+    "AR" -> "إغلاق"
+    else -> "Close"
+  }
+  val sehriLabel = when (selectedLang) {
+    "BN" -> "সেহরি"
+    "AR" -> "السحور"
+    else -> "Sehri"
+  }
+  val iftarLabel = when (selectedLang) {
+    "BN" -> "ইফতার"
+    "AR" -> "الإفطار"
+    else -> "Iftar"
+  }
+
   Dialog(onDismissRequest = onDismiss) {
     Surface(
       shape = RoundedCornerShape(20.dp),
@@ -954,6 +640,7 @@ fun FullTimetableDialog(
       modifier = Modifier
         .fillMaxWidth()
         .widthIn(max = 480.dp)
+        .testTag("full_timetable_dialog")
     ) {
       Column(
         modifier = Modifier
@@ -966,28 +653,48 @@ fun FullTimetableDialog(
           horizontalArrangement = Arrangement.SpaceBetween,
           verticalAlignment = Alignment.CenterVertically
         ) {
-          Row(verticalAlignment = Alignment.CenterVertically) {
+          Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f).padding(end = 8.dp)
+          ) {
             Text(text = "🕌", fontSize = 24.sp)
             Spacer(modifier = Modifier.width(8.dp))
             Column {
               Text(
-                text = if (selectedLang == "BN") "পূর্ণাঙ্গ নামাজের সময়সূচি" else "Full Prayer Timetable",
-                style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = RoyalEmerald)
+                text = when (selectedLang) {
+                  "BN" -> "পূর্ণাঙ্গ নামাজের সময়সূচি"
+                  "AR" -> "جدول مواقيت الصلاة الكامل"
+                  else -> "Full Prayer Timetable"
+                },
+                style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = RoyalEmerald),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
               )
               Text(
                 text = prayerSchedule.locationName,
-                style = TextStyle(fontSize = 12.sp, color = Color(0xFF64748B))
+                style = TextStyle(fontSize = 12.sp, color = Color(0xFF64748B)),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
               )
             }
           }
-          IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
-            Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = Color(0xFF64748B))
+          IconButton(
+            onClick = onDismiss,
+            modifier = Modifier
+              .size(48.dp)
+              .testTag("btn_close_timetable_icon")
+          ) {
+            Icon(
+              imageVector = Icons.Default.Close,
+              contentDescription = closeLabel,
+              tint = Color(0xFF64748B)
+            )
           }
         }
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Sahri and Iftar Highlight Cards
+        // Sehri and Iftar Highlight Cards
         Row(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -996,17 +703,35 @@ fun FullTimetableDialog(
             color = Color(0xFFEFF6FF),
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+              .weight(1f)
+              .testTag("timetable_sehri_card")
           ) {
             Column(
               modifier = Modifier.padding(10.dp),
               horizontalAlignment = Alignment.CenterHorizontally
             ) {
-              Text(text = "🌙 শেষ সেহরি", fontSize = 12.sp, color = Color(0xFF1E40AF), fontWeight = FontWeight.Bold)
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+              ) {
+                Text(text = "🌙", fontSize = 12.sp)
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                  text = sehriLabel,
+                  fontSize = 13.sp,
+                  color = Color(0xFF1E40AF),
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1,
+                  softWrap = false
+                )
+              }
               Spacer(modifier = Modifier.height(3.dp))
               Text(
-                text = prayerSchedule.sahriEndFormatted,
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E3A8A))
+                text = localizeTimetableDigits(prayerSchedule.sahriEndFormatted, selectedLang),
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1E3A8A)),
+                maxLines = 1,
+                softWrap = false
               )
             }
           }
@@ -1015,17 +740,35 @@ fun FullTimetableDialog(
             color = Color(0xFFFFF7ED),
             shape = RoundedCornerShape(12.dp),
             border = BorderStroke(1.dp, Color(0xFFFED7AA)),
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+              .weight(1f)
+              .testTag("timetable_iftar_card")
           ) {
             Column(
               modifier = Modifier.padding(10.dp),
               horizontalAlignment = Alignment.CenterHorizontally
             ) {
-              Text(text = "🌇 ইফতারের সময়", fontSize = 12.sp, color = Color(0xFFC2410C), fontWeight = FontWeight.Bold)
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+              ) {
+                Text(text = "🌇", fontSize = 12.sp)
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                  text = iftarLabel,
+                  fontSize = 13.sp,
+                  color = Color(0xFFC2410C),
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1,
+                  softWrap = false
+                )
+              }
               Spacer(modifier = Modifier.height(3.dp))
               Text(
-                text = prayerSchedule.iftarFormatted,
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF9A3412))
+                text = localizeTimetableDigits(prayerSchedule.iftarFormatted, selectedLang),
+                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF9A3412)),
+                maxLines = 1,
+                softWrap = false
               )
             }
           }
@@ -1052,43 +795,71 @@ fun FullTimetableDialog(
                 if (isCurrent) RoyalEmerald else Color(0xFFE2E8F0),
                 RoundedCornerShape(10.dp)
               )
-              .padding(horizontal = 12.dp, vertical = 10.dp),
+              .padding(horizontal = 12.dp, vertical = 10.dp)
+              .testTag("timetable_row_${entry.id}"),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
           ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+              verticalAlignment = Alignment.CenterVertically,
+              modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp)
+            ) {
               Text(text = entry.iconEmoji, fontSize = 20.sp)
               Spacer(modifier = Modifier.width(10.dp))
               Column {
                 Text(
-                  text = if (selectedLang == "BN") entry.nameBn else entry.nameEn,
+                  text = when (selectedLang) {
+                    "BN" -> entry.nameBn
+                    "AR" -> entry.nameAr
+                    else -> entry.nameEn
+                  },
                   style = TextStyle(
                     fontSize = 14.sp,
                     fontWeight = if (isCurrent || isNext) FontWeight.Bold else FontWeight.Medium,
                     color = if (isCurrent) RoyalEmerald else Color(0xFF1E293B)
-                  )
+                  ),
+                  maxLines = 1,
+                  overflow = TextOverflow.Ellipsis
                 )
                 if (isCurrent) {
                   Text(
-                    text = if (selectedLang == "BN") "চলমান ওয়াক্ত" else "Current Waqt",
-                    style = TextStyle(fontSize = 10.sp, color = RoyalEmerald, fontWeight = FontWeight.Bold)
+                    text = when (selectedLang) {
+                      "BN" -> "চলমান ওয়াক্ত"
+                      "AR" -> "الوقت الحالي"
+                      else -> "Current Waqt"
+                    },
+                    style = TextStyle(fontSize = 10.sp, color = RoyalEmerald, fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                   )
                 } else if (isNext) {
                   Text(
-                    text = if (selectedLang == "BN") "পরবর্তী ওয়াক্ত" else "Next Prayer",
-                    style = TextStyle(fontSize = 10.sp, color = Color(0xFF2563EB), fontWeight = FontWeight.Bold)
+                    text = when (selectedLang) {
+                      "BN" -> "পরবর্তী ওয়াক্ত"
+                      "AR" -> "الصلاة القادمة"
+                      else -> "Next Prayer"
+                    },
+                    style = TextStyle(fontSize = 10.sp, color = Color(0xFF2563EB), fontWeight = FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                   )
                 }
               }
             }
 
             Text(
-              text = entry.timeFormatted,
+              text = localizeTimetableDigits(entry.timeFormatted, selectedLang),
               style = TextStyle(
-                fontSize = 15.sp,
+                fontSize = 14.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (isCurrent) RoyalEmerald else Color(0xFF1E293B)
-              )
+              ),
+              maxLines = 1,
+              softWrap = false,
+              textAlign = TextAlign.End,
+              modifier = Modifier.testTag("timetable_time_${entry.id}")
             )
           }
           Spacer(modifier = Modifier.height(6.dp))
@@ -1100,9 +871,17 @@ fun FullTimetableDialog(
           onClick = onDismiss,
           colors = ButtonDefaults.buttonColors(containerColor = RoyalEmerald),
           shape = RoundedCornerShape(12.dp),
-          modifier = Modifier.fillMaxWidth()
+          modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .testTag("btn_close_timetable")
         ) {
-          Text("বন্ধ করুন", fontWeight = FontWeight.Bold)
+          Text(
+            text = closeLabel,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
+          )
         }
       }
     }

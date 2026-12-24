@@ -23,9 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.School
@@ -230,6 +232,74 @@ fun SettingsTabScreen(
                 label = when (selectedLang) { "EN" -> "Day Streak" "AR" -> "أيام متتالية" else -> "দিনের ধারা" }
               )
             }
+          }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // 1.5 Persistent Dynamic Language Switcher Card
+        Card(
+          shape = RoundedCornerShape(20.dp),
+          colors = CardDefaults.cardColors(containerColor = Color.White),
+          elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+          border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+          modifier = Modifier
+            .fillMaxWidth()
+            .testTag("profile_language_switcher_card")
+        ) {
+          Column(modifier = Modifier.padding(18.dp)) {
+            Row(
+              modifier = Modifier.fillMaxWidth(),
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+              Box(
+                modifier = Modifier
+                  .size(38.dp)
+                  .clip(CircleShape)
+                  .background(RoyalEmerald.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+              ) {
+                Icon(
+                  imageVector = Icons.Default.Language,
+                  contentDescription = null,
+                  tint = RoyalEmerald,
+                  modifier = Modifier.size(22.dp)
+                )
+              }
+              Spacer(modifier = Modifier.width(12.dp))
+              Column {
+                Text(
+                  text = when (selectedLang) {
+                    "EN" -> "Display Language"
+                    "AR" -> "لغة التطبيق"
+                    else -> "অ্যাপের ভাষা / Language"
+                  },
+                  style = TextStyle(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF0F172A)
+                  )
+                )
+                Text(
+                  text = when (selectedLang) {
+                    "EN" -> "Choose between English, Bengali, and Arabic"
+                    "AR" -> "اختر بين الإنجليزية والبنغالية والعربية"
+                    else -> "ইংরেজি, বাংলা বা আরবি ভাষার মধ্যে নির্বাচন করুন"
+                  },
+                  style = TextStyle(fontSize = 11.sp, color = Color(0xFF64748B))
+                )
+              }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            PersistentLanguageSegmentedBar(
+              selectedLang = selectedLang,
+              onLanguageChange = onLanguageChange,
+              compact = false,
+              isDark = false,
+              testTagPrefix = "lang_toggle"
+            )
           }
         }
 

@@ -129,7 +129,8 @@ enum class HomeSubScreen {
   AMPARA_SURAHS,
   ASMA_UL_HUSNA,
   SALAT_GUIDE,
-  HADITH_COLLECTION
+  HADITH_COLLECTION,
+  ISLAMIC_AI_ASSISTANT
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -197,6 +198,7 @@ fun HomeDashboardScreen(
   var currentBottomTab by remember { mutableStateOf(MainAppTab.HOME) }
 
   var activeSubScreen by remember { mutableStateOf<HomeSubScreen?>(null) }
+  var namazInitialSubSectionId by remember { mutableStateOf<String?>(null) }
   var showFullTimetableDialog by remember { mutableStateOf(false) }
   var selectedDuaForDialog by remember { mutableStateOf<DailyDuaItem?>(null) }
   var selectedDeedForDialog by remember { mutableStateOf<VirtuousDeedItem?>(null) }
@@ -276,6 +278,7 @@ fun HomeDashboardScreen(
     FullScreenGameRoadmap(
       gameMode = game,
       selectedLang = selectedLang,
+      onLanguageChange = onLanguageChange,
       soundManager = soundManager,
       onExit = { activeGameModal = null }
     )
@@ -288,6 +291,7 @@ fun HomeDashboardScreen(
       drawerContent = {
         HurufiaNavigationDrawerContent(
           selectedLang = selectedLang,
+          onLanguageChange = onLanguageChange,
           currentVoiceGender = soundManager.currentVoiceGender,
           isQuizHintsEnabled = soundManager.beginnerHintsEnabledState,
           onQuizHintsChange = { enabled ->
@@ -353,6 +357,12 @@ fun HomeDashboardScreen(
                 containerColor = RoyalEmerald
               ),
               actions = {
+                PersistentLanguageTopBarToggle(
+                  selectedLang = selectedLang,
+                  onLanguageChange = onLanguageChange,
+                  menuContainerColor = RoyalEmerald
+                )
+                Spacer(modifier = Modifier.width(4.dp))
                 IconButton(
                   onClick = {
                     scope.launch { drawerState.open() }
@@ -402,6 +412,7 @@ fun HomeDashboardScreen(
                   HomeSubScreen.ARABIC_ALPHABET -> {
                     ArabicAlphabetFullScreen(
                       selectedLang = selectedLang,
+                      onLanguageChange = onLanguageChange,
                       soundManager = soundManager,
                       onBack = { activeSubScreen = null }
                     )
@@ -409,6 +420,7 @@ fun HomeDashboardScreen(
                   HomeSubScreen.GAME_SELECTOR -> {
                     GameSelectorFullScreen(
                       selectedLang = selectedLang,
+                      onLanguageChange = onLanguageChange,
                       soundManager = soundManager,
                       onBack = { activeSubScreen = null },
                       onSelectGame = { gameMode ->
@@ -435,18 +447,38 @@ fun HomeDashboardScreen(
                   HomeSubScreen.ASMA_UL_HUSNA -> {
                     AsmaUlHusnaFullScreen(
                       selectedLang = selectedLang,
+                      onLanguageChange = onLanguageChange,
                       onBack = { activeSubScreen = null }
                     )
                   }
                   HomeSubScreen.SALAT_GUIDE -> {
                     SalatGuideScreen(
                       selectedLang = selectedLang,
-                      onBack = { activeSubScreen = null }
+                      onLanguageChange = onLanguageChange,
+                      initialSubSectionId = namazInitialSubSectionId,
+                      onOpenAiAssistant = { activeSubScreen = HomeSubScreen.ISLAMIC_AI_ASSISTANT },
+                      onBack = {
+                        namazInitialSubSectionId = null
+                        activeSubScreen = null
+                      }
                     )
                   }
                   HomeSubScreen.HADITH_COLLECTION -> {
                     HadithCollectionScreen(
                       selectedLang = selectedLang,
+                      onLanguageChange = onLanguageChange,
+                      onBack = { activeSubScreen = null }
+                    )
+                  }
+                  HomeSubScreen.ISLAMIC_AI_ASSISTANT -> {
+                    com.example.assistant.IslamicAiAssistantScreen(
+                      selectedLang = selectedLang,
+                      onLanguageChange = onLanguageChange,
+                      soundManager = soundManager,
+                      onNavigateToNamazModule = { subSectionId ->
+                        namazInitialSubSectionId = subSectionId
+                        activeSubScreen = HomeSubScreen.SALAT_GUIDE
+                      },
                       onBack = { activeSubScreen = null }
                     )
                   }
@@ -479,6 +511,27 @@ fun HomeDashboardScreen(
                             },
                             onRefreshLocation = {
                               showLocationSettingsDialog = true
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                          )
+
+                          Spacer(modifier = Modifier.height(14.dp))
+
+                          // 1B. DAILY DHIKR CARD (Short Quranic / Masnoon Dua with EN/BN/AR Audio)
+                          DailyDhikrCard(
+                            selectedLang = selectedLang,
+                            soundManager = soundManager,
+                            modifier = Modifier.fillMaxWidth()
+                          )
+
+                          Spacer(modifier = Modifier.height(14.dp))
+
+                          // 1C. ISLAMIC EDUCATION AI ASSISTANT CARD (Hanafi Fiqh & 7-Module Tutor)
+                          com.example.assistant.IslamicAiHomeFeatureCard(
+                            selectedLang = selectedLang,
+                            onOpenAssistant = {
+                              soundManager.playSuccessChime()
+                              activeSubScreen = HomeSubScreen.ISLAMIC_AI_ASSISTANT
                             },
                             modifier = Modifier.fillMaxWidth()
                           )
@@ -524,7 +577,11 @@ fun HomeDashboardScreen(
                             verticalAlignment = Alignment.CenterVertically
                           ) {
                             Text(
-                              text = if (selectedLang == "BN") "প্রধান ফিচারসমূহ" else "Main Features",
+                              text = when (selectedLang) {
+                                "EN" -> "Main Features"
+                                "AR" -> "الميزات الرئيسية"
+                                else -> "প্রধান ফিচারসমূহ"
+                              },
                               style = TextStyle(
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
@@ -532,7 +589,11 @@ fun HomeDashboardScreen(
                               )
                             )
                             Text(
-                              text = if (selectedLang == "BN") "৬টি বিভাগ" else "6 Categories",
+                              text = when (selectedLang) {
+                                "EN" -> "8 Categories"
+                                "AR" -> "٨ أقسام"
+                                else -> "৮টি বিভাগ"
+                              },
                               style = TextStyle(
                                 fontSize = 12.sp,
                                 color = Color(0xFF64748B),
@@ -543,7 +604,7 @@ fun HomeDashboardScreen(
 
                           Spacer(modifier = Modifier.height(10.dp))
 
-                          // 4. MAIN GRID MENU (2 COLUMNS, 6 FEATURE CARDS)
+                          // 4. MAIN GRID MENU (2 COLUMNS, 8 FEATURE CARDS)
                           MainGridMenu(
                             selectedLang = selectedLang,
                             onItemClick = { itemId ->
@@ -554,8 +615,12 @@ fun HomeDashboardScreen(
                                 "kaida_education", "quran_learning" -> activeSubScreen = HomeSubScreen.KAIDA_EDUCATION
                                 "ampara_surahs" -> activeSubScreen = HomeSubScreen.AMPARA_SURAHS
                                 "asmaul_husna" -> activeSubScreen = HomeSubScreen.ASMA_UL_HUSNA
-                                "salat_guide" -> activeSubScreen = HomeSubScreen.SALAT_GUIDE
+                                "salat_guide" -> {
+                                  namazInitialSubSectionId = null
+                                  activeSubScreen = HomeSubScreen.SALAT_GUIDE
+                                }
                                 "hadith_collection" -> activeSubScreen = HomeSubScreen.HADITH_COLLECTION
+                                "islamic_ai_assistant" -> activeSubScreen = HomeSubScreen.ISLAMIC_AI_ASSISTANT
                               }
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -764,6 +829,7 @@ fun HomeDashboardScreen(
 @Composable
 fun GameSelectorFullScreen(
   selectedLang: String,
+  onLanguageChange: (String) -> Unit = {},
   soundManager: SoundManager,
   onBack: () -> Unit,
   onSelectGame: (GameMode) -> Unit
@@ -794,6 +860,14 @@ fun GameSelectorFullScreen(
               tint = Color.White
             )
           }
+        },
+        actions = {
+          PersistentLanguageTopBarToggle(
+            selectedLang = selectedLang,
+            onLanguageChange = onLanguageChange,
+            menuContainerColor = RoyalEmerald,
+            modifier = Modifier.padding(end = 8.dp)
+          )
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = RoyalEmerald)
       )
@@ -2722,6 +2796,7 @@ fun SectionHeader(
 @Composable
 fun AsmaUlHusnaFullScreen(
   selectedLang: String,
+  onLanguageChange: (String) -> Unit = {},
   onBack: () -> Unit
 ) {
   Scaffold(
@@ -2729,7 +2804,11 @@ fun AsmaUlHusnaFullScreen(
       TopAppBar(
         title = {
           Text(
-            text = if (selectedLang == "BN") "আল্লাহর ৯৯টি গুণবাচক নাম" else "99 Names of Allah",
+            text = when (selectedLang) {
+              "BN" -> "আল্লাহর ৯৯টি গুণবাচক নাম"
+              "AR" -> "أسماء الله الحسنى"
+              else -> "99 Names of Allah"
+            },
             style = TextStyle(color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
           )
         },
@@ -2737,6 +2816,14 @@ fun AsmaUlHusnaFullScreen(
           IconButton(onClick = onBack) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
           }
+        },
+        actions = {
+          PersistentLanguageTopBarToggle(
+            selectedLang = selectedLang,
+            onLanguageChange = onLanguageChange,
+            menuContainerColor = RoyalEmerald,
+            modifier = Modifier.padding(end = 8.dp)
+          )
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = RoyalEmerald)
       )
